@@ -1,0 +1,108 @@
+'use client';
+
+import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { QuestionForm, QuestionList } from '@/components/home';
+import type { Session, Question } from '@/lib/types';
+import { formatDateLong } from '@/lib/format';
+import { CalendarDays, Download, ExternalLink, ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+
+export function SessionDetail({ session, initialQuestions }: { session: Session; initialQuestions: Question[] }) {
+	const [questions, setQuestions] = useState(initialQuestions);
+	const isUpcoming = session.status === 'upcoming';
+
+	const loadQuestions = () => {
+		fetch(`/api/sessions/${session.sessionId}/questions`)
+			.then(r => r.json())
+			.then(setQuestions);
+	};
+
+	return (
+		<div className='space-y-8'>
+			<Link href='/sessions' className='inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors'>
+				<ArrowLeft className='h-3 w-3' />
+				Back to sessions
+			</Link>
+
+			<div className='space-y-4'>
+				<div className='flex items-center gap-2 flex-wrap'>
+					{session.tags.map(tag => (
+						<Badge key={tag} variant='outline' className='text-xs font-medium border-primary/40 text-primary'>
+							{tag}
+						</Badge>
+					))}
+					<Badge variant={isUpcoming ? 'default' : 'secondary'} className='text-xs'>
+						{isUpcoming ? 'Upcoming' : 'Completed'}
+					</Badge>
+				</div>
+
+				<h1 className='text-xl font-bold'>{session.title}</h1>
+
+				<p className='text-sm text-muted-foreground'>
+					{session.speakerName}
+					{session.speakerRole && ` — ${session.speakerRole}`}
+					{session.speakerOrg && `, ${session.speakerOrg}`}
+				</p>
+
+				<div className='flex items-center gap-3 flex-wrap'>
+					<span className='text-xs text-muted-foreground flex items-center gap-1.5 border border-dashed border-border rounded-md px-2.5 py-1.5'>
+						<CalendarDays className='h-3 w-3' />
+						{formatDateLong(session.date)}
+					</span>
+
+					{isUpcoming && (
+						<>
+							{session.zoomLink && (
+								<a href={session.zoomLink} target='_blank' rel='noopener noreferrer'>
+									<Button variant='outline' size='sm' className='text-xs gap-1.5'>
+										<ExternalLink className='h-3 w-3' />
+										Join Zoom
+									</Button>
+								</a>
+							)}
+							<a href={`/api/sessions/${session.sessionId}/ics`}>
+								<Button variant='outline' size='sm' className='text-xs gap-1.5'>
+									<Download className='h-3 w-3' />
+									Add to Calendar
+								</Button>
+							</a>
+						</>
+					)}
+
+					{!isUpcoming && session.videoLink && (
+						<a href={session.videoLink} target='_blank' rel='noopener noreferrer'>
+							<Button variant='outline' size='sm' className='text-xs gap-1.5'>
+								<ExternalLink className='h-3 w-3' />
+								Watch Recording
+							</Button>
+						</a>
+					)}
+
+					{!isUpcoming && session.slidesLink && (
+						<a href={session.slidesLink} target='_blank' rel='noopener noreferrer'>
+							<Button variant='outline' size='sm' className='text-xs gap-1.5'>
+								<ExternalLink className='h-3 w-3' />
+								View Slides
+							</Button>
+						</a>
+					)}
+				</div>
+
+				{session.description && <p className='text-sm text-foreground/80 leading-relaxed'>{session.description}</p>}
+			</div>
+
+			<Separator />
+
+			<div className='space-y-4'>
+				<h2 className='text-sm font-semibold uppercase tracking-wide text-muted-foreground'>Questions ({questions.length})</h2>
+
+				{isUpcoming && <QuestionForm sessionId={session.sessionId} onSubmitted={loadQuestions} />}
+
+				<QuestionList questions={questions} />
+			</div>
+		</div>
+	);
+}
