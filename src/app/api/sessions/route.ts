@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { listSessions, createSession, deleteSpeaker } from "@/lib/db";
-import { notifySlack } from "@/lib/slack";
+import { notifySlackSession } from "@/lib/slack";
 
 export async function GET() {
   const sessions = await listSessions();
@@ -38,9 +38,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (session.status === "upcoming") {
-    const host = request.headers.get("host") ?? "";
-    const appUrl = host ? `https://${host}` : "";
-    await notifySlack(session, appUrl).catch(() => {});
+    await notifySlackSession(session).catch(() => {});
   }
 
   return NextResponse.json(session, { status: 201 });

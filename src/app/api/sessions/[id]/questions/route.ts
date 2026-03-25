@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { listQuestions, createQuestion } from "@/lib/db";
+import { listQuestions, createQuestion, getSession } from "@/lib/db";
+import { notifySlackQuestion } from "@/lib/slack";
 
 export async function GET(
   _request: NextRequest,
@@ -32,6 +33,11 @@ export async function POST(
     position: body.position ?? "",
     question: body.question,
   });
+
+  const session = await getSession(id);
+  if (session) {
+    await notifySlackQuestion(question, session).catch(() => {});
+  }
 
   return NextResponse.json(question, { status: 201 });
 }
