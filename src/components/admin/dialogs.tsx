@@ -6,8 +6,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus } from 'lucide-react';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Plus, Loader2 } from 'lucide-react';
 import type { Speaker, SpeakerStatus, TopicTag } from '@/lib/types';
 import { SPEAKER_STATUSES } from '@/lib/types';
 import { FormField, DatePicker, DateTimePicker, AliasInput, TagPicker } from './ui';
@@ -43,7 +43,7 @@ export function SpeakerCreateDialog({
 				<DialogHeader>
 					<DialogTitle className='text-base font-semibold'>Add Speaker</DialogTitle>
 				</DialogHeader>
-				<form onSubmit={onSubmit} className='space-y-4'>
+				<form id='speaker-create-form' onSubmit={onSubmit} className='space-y-4'>
 					<div className='grid grid-cols-2 gap-3'>
 						<FormField label='First Name *'>
 							<Input value={form.firstName} onChange={e => setForm({ ...form, firstName: e.target.value })} required className='text-sm' />
@@ -74,12 +74,12 @@ export function SpeakerCreateDialog({
 						<Textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} rows={2} className='text-sm resize-none' />
 					</FormField>
 					{error && <p className='text-xs text-destructive'>{error}</p>}
-					<div className='flex justify-end'>
-						<Button type='submit' size='sm' disabled={!isValid}>
-							Add Speaker
-						</Button>
-					</div>
 				</form>
+				<DialogFooter>
+					<Button type='submit' form='speaker-create-form' size='sm' disabled={!isValid}>
+						Add Speaker
+					</Button>
+				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);
@@ -108,7 +108,7 @@ export function SpeakerEditDialog({
 				<DialogHeader>
 					<DialogTitle className='text-base font-semibold'>Edit Speaker</DialogTitle>
 				</DialogHeader>
-				<form onSubmit={onSubmit} className='space-y-4'>
+				<form id='speaker-edit-form' onSubmit={onSubmit} className='space-y-4'>
 					<div className='grid grid-cols-2 gap-3'>
 						<FormField label='Name *' className='col-span-2'>
 							<Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required className='text-sm' />
@@ -153,15 +153,15 @@ export function SpeakerEditDialog({
 							</SelectContent>
 						</Select>
 					</FormField>
-					<div className='flex gap-2 justify-end flex-col-reverse sm:flex-row sm:mt-6'>
-						<Button type='button' variant='ghost' size='sm' onClick={() => onOpenChange(false)}>
-							Cancel
-						</Button>
-						<Button type='submit' size='sm' disabled={!isValid}>
-							Save
-						</Button>
-					</div>
 				</form>
+				<DialogFooter>
+					<Button type='button' variant='ghost' size='sm' onClick={() => onOpenChange(false)}>
+						Cancel
+					</Button>
+					<Button type='submit' form='speaker-edit-form' size='sm' disabled={!isValid}>
+						Save
+					</Button>
+				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);
@@ -196,7 +196,7 @@ export function SessionCreateDialog({
 				<DialogHeader>
 					<DialogTitle className='text-base font-semibold'>Schedule Session</DialogTitle>
 				</DialogHeader>
-				<form onSubmit={onSubmit} className='space-y-4'>
+				<form id='session-create-form' onSubmit={onSubmit} className='space-y-4'>
 					<FormField label='Speaker *'>
 						<Select value={form.speakerId} onValueChange={v => setForm({ ...form, speakerId: v ?? '' })}>
 							<SelectTrigger className='text-sm'>
@@ -243,12 +243,12 @@ export function SessionCreateDialog({
 					<FormField label='Topics *'>
 						<TagPicker selected={form.tags} onToggle={toggleTag} />
 					</FormField>
-					<div className='flex justify-end'>
-						<Button type='submit' size='sm' disabled={!form.speakerId || !form.date || form.tags.length === 0}>
-							Schedule Session
-						</Button>
-					</div>
 				</form>
+				<DialogFooter>
+					<Button type='submit' form='session-create-form' size='sm' disabled={!form.speakerId || !form.date || form.tags.length === 0}>
+						Schedule Session
+					</Button>
+				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);
@@ -263,6 +263,8 @@ export function SessionEditDialog({
 	setForm,
 	title,
 	onSubmit,
+	onExportQuestions,
+	loadingQuestions,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -270,6 +272,8 @@ export function SessionEditDialog({
 	setForm: (f: SessionEditForm) => void;
 	title: string | undefined;
 	onSubmit: (e: React.FormEvent) => void;
+	onExportQuestions?: () => void;
+	loadingQuestions?: boolean;
 }) {
 	const toggleTag = (tag: TopicTag) => {
 		setForm({ ...form, tags: form.tags.includes(tag) ? form.tags.filter(t => t !== tag) : [...form.tags, tag] });
@@ -281,7 +285,7 @@ export function SessionEditDialog({
 				<DialogHeader>
 					<DialogTitle className='text-base font-semibold'>{title}</DialogTitle>
 				</DialogHeader>
-				<form onSubmit={onSubmit} className='space-y-4'>
+				<form id='session-edit-form' onSubmit={onSubmit} className='space-y-4'>
 					<FormField label='Description'>
 						<Textarea
 							value={form.description}
@@ -339,12 +343,20 @@ export function SessionEditDialog({
 						</FormField>
 					)}
 
-					<div className='flex flex-col justify-end w-full'>
-						<Button type='submit' size='sm'>
-							Save
-						</Button>
-					</div>
 				</form>
+				<DialogFooter>
+					{loadingQuestions && (
+						<Loader2 className='h-4 w-4 animate-spin text-muted-foreground self-center' />
+					)}
+					{onExportQuestions && (
+						<Button type='button' variant='ghost' size='sm' onClick={onExportQuestions}>
+							Export Questions
+						</Button>
+					)}
+					<Button type='submit' form='session-edit-form' size='sm'>
+						Save
+					</Button>
+				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);

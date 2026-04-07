@@ -153,6 +153,19 @@ export async function listQuestions(sessionId: string): Promise<Question[]> {
   return (result.Items as Question[]) ?? [];
 }
 
+export async function getQuestion(
+  sessionId: string,
+  questionId: string
+): Promise<Question | null> {
+  const result = await db.send(
+    new GetCommand({
+      TableName: QUESTIONS_TABLE,
+      Key: { sessionId, questionId },
+    })
+  );
+  return (result.Item as Question) ?? null;
+}
+
 export async function createQuestion(
   data: Omit<Question, "questionId" | "createdAt">
 ): Promise<Question> {
@@ -165,4 +178,43 @@ export async function createQuestion(
     new PutCommand({ TableName: QUESTIONS_TABLE, Item: question })
   );
   return question;
+}
+
+export async function updateQuestion(
+  sessionId: string,
+  questionId: string,
+  data: { name: string; department: string; position: string; question: string }
+): Promise<void> {
+  await db.send(
+    new UpdateCommand({
+      TableName: QUESTIONS_TABLE,
+      Key: { sessionId, questionId },
+      UpdateExpression:
+        "SET #n = :n, #d = :d, #p = :p, #q = :q",
+      ExpressionAttributeNames: {
+        "#n": "name",
+        "#d": "department",
+        "#p": "position",
+        "#q": "question",
+      },
+      ExpressionAttributeValues: {
+        ":n": data.name,
+        ":d": data.department,
+        ":p": data.position,
+        ":q": data.question,
+      },
+    })
+  );
+}
+
+export async function deleteQuestion(
+  sessionId: string,
+  questionId: string
+): Promise<void> {
+  await db.send(
+    new DeleteCommand({
+      TableName: QUESTIONS_TABLE,
+      Key: { sessionId, questionId },
+    })
+  );
 }

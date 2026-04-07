@@ -70,5 +70,10 @@ export interface Question {
   department: string;
   position: string;
   question: string;
+  authorHash: string;
   createdAt: string;
+}
+
+export interface QuestionWithOwnership extends Question {
+  isOwner: boolean;
 }

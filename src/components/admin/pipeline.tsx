@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { Speaker, SpeakerStatus, Session } from '@/lib/types';
+import type { Speaker, SpeakerStatus, Session, Question } from '@/lib/types';
 import {
 	useIsDesktop,
 	validateAlias,
@@ -64,6 +64,8 @@ export function Pipeline({ speakers, sessions, onRefresh }: { speakers: Speaker[
 	const [sessionDeleteOpen, setSessionDeleteOpen] = useState(false);
 	const [deletingSession, setDeletingSession] = useState<Session | null>(null);
 	const [deletingSessionLoading, setDeletingSessionLoading] = useState(false);
+	const [editSessionQuestions, setEditSessionQuestions] = useState<Question[]>([]);
+	const [loadingQuestions, setLoadingQuestions] = useState(false);
 
 	// Mobile
 	const [mobileColIndex, setMobileColIndex] = useState(0);
@@ -181,7 +183,35 @@ export function Pipeline({ speakers, sessions, onRefresh }: { speakers: Speaker[
 			slidesLink: session.slidesLink,
 			status: session.status,
 		});
+		setEditSessionQuestions([]);
+		setLoadingQuestions(false);
+		if (session.status === 'upcoming') {
+			setLoadingQuestions(true);
+			fetch(`/api/sessions/${session.sessionId}/questions`)
+				.then(r => r.json())
+				.then((qs: Question[]) => setEditSessionQuestions(qs))
+				.finally(() => setLoadingQuestions(false));
+		}
 		setSessionEditOpen(true);
+	};
+
+	const handleExportQuestions = () => {
+		if (!editingSession || editSessionQuestions.length === 0) return;
+		const lines = [
+			`# Questions — ${editingSession.title}`,
+			'',
+			...editSessionQuestions.map((q, i) => {
+				const who = [q.name, q.position, q.department].filter(Boolean).join(' · ');
+				return `${i + 1}. **${q.question}**\n   _${who}_`;
+			}),
+		];
+		const blob = new Blob([lines.join('\n')], { type: 'text/markdown' });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = `questions-${editingSession.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}.md`;
+		a.click();
+		URL.revokeObjectURL(url);
 	};
 
 	const handleSessionEdit = async (e: React.FormEvent) => {
@@ -327,6 +357,8 @@ export function Pipeline({ speakers, sessions, onRefresh }: { speakers: Speaker[
 				setForm={setSessionEditForm}
 				title={editingSession?.title}
 				onSubmit={handleSessionEdit}
+				onExportQuestions={editSessionQuestions.length > 0 ? handleExportQuestions : undefined}
+				loadingQuestions={loadingQuestions}
 			/>
 
 			{/* Mobile column nav */}

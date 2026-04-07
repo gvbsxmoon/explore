@@ -5,12 +5,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { QuestionForm, QuestionList } from '@/components/home';
-import type { Session, Question } from '@/lib/types';
+import type { Session, QuestionWithOwnership } from '@/lib/types';
 import { formatDateLong } from '@/lib/format';
 import { CalendarDays, Download, ExternalLink, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
-export function SessionDetail({ session, initialQuestions }: { session: Session; initialQuestions: Question[] }) {
+export function SessionDetail({ session, initialQuestions }: { session: Session; initialQuestions: QuestionWithOwnership[] }) {
 	const [questions, setQuestions] = useState(initialQuestions);
 	const isUpcoming = session.status === 'upcoming';
 
@@ -101,7 +101,7 @@ export function SessionDetail({ session, initialQuestions }: { session: Session;
 
 				{isUpcoming && <QuestionForm sessionId={session.sessionId} onSubmitted={loadQuestions} />}
 
-				<QuestionList questions={questions} />
+				<QuestionList questions={questions} sessionId={session.sessionId} onMutated={loadQuestions} />
 			</div>
 		</div>
 	);
