@@ -7,6 +7,7 @@ import {
   readAuthorToken,
   getAuthorCookieOptions,
 } from "@/lib/author-token";
+import { areQuestionsOpen } from "@/lib/format";
 import type { QuestionWithOwnership } from "@/lib/types";
 
 export async function GET(
@@ -42,6 +43,17 @@ export async function POST(
     );
   }
 
+  const session = await getSession(id);
+  if (!session) {
+    return NextResponse.json({ error: "Session not found" }, { status: 404 });
+  }
+  if (!areQuestionsOpen(session)) {
+    return NextResponse.json(
+      { error: "Questions are closed for this session" },
+      { status: 403 }
+    );
+  }
+
   // Reuse existing cookie or generate a new token
   const existingToken = readAuthorToken(request.headers.get("cookie"));
   const authorToken = existingToken ?? generateAuthorToken();
@@ -56,10 +68,7 @@ export async function POST(
     authorHash,
   });
 
-  const session = await getSession(id);
-  if (session) {
-    await notifySlackQuestion(question, session).catch(() => {});
-  }
+  await notifySlackQuestion(question, session).catch(() => {});
 
   const response = NextResponse.json(question, { status: 201 });
 

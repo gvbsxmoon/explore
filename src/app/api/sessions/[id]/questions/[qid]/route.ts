@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getQuestion, updateQuestion, deleteQuestion } from "@/lib/db";
+import { getQuestion, updateQuestion, deleteQuestion, getSession } from "@/lib/db";
 import { readAuthorToken, hashToken } from "@/lib/author-token";
+import { areQuestionsOpen } from "@/lib/format";
 
 type Params = { params: Promise<{ id: string; qid: string }> };
 
@@ -19,6 +20,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
   if (!question) {
     return NextResponse.json({ error: "Question not found" }, { status: 404 });
+  }
+
+  const session = await getSession(id);
+  if (!session || !areQuestionsOpen(session)) {
+    return NextResponse.json(
+      { error: "Questions are closed for this session" },
+      { status: 403 }
+    );
   }
 
   if (!verifyOwnership(request.headers.get("cookie"), question.authorHash)) {
@@ -51,6 +60,14 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
 
   if (!question) {
     return NextResponse.json({ error: "Question not found" }, { status: 404 });
+  }
+
+  const session = await getSession(id);
+  if (!session || !areQuestionsOpen(session)) {
+    return NextResponse.json(
+      { error: "Questions are closed for this session" },
+      { status: 403 }
+    );
   }
 
   if (!verifyOwnership(_request.headers.get("cookie"), question.authorHash)) {

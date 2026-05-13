@@ -42,3 +42,14 @@ export function withResolvedStatus<T extends { date: string; status: string }>(s
 		status: s.date < now && s.status === 'upcoming' ? 'completed' : s.status,
 	}));
 }
+
+export const QUESTION_CUTOFF_MS = 6 * 60 * 60 * 1000;
+
+export function questionsCloseAt(session: { date: string }) {
+	return new Date(new Date(session.date).getTime() - QUESTION_CUTOFF_MS);
+}
+
+export function areQuestionsOpen(session: { date: string; status: string }) {
+	if (session.status !== 'upcoming') return false;
+	return Date.now() < questionsCloseAt(session).getTime();
+}

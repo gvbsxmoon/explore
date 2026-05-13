@@ -27,10 +27,12 @@ export function QuestionList({
 	questions,
 	sessionId,
 	onMutated,
+	canMutate = true,
 }: {
 	questions: QuestionWithOwnership[];
 	sessionId: string;
 	onMutated?: () => void;
+	canMutate?: boolean;
 }) {
 	const [editingQuestion, setEditingQuestion] = useState<QuestionWithOwnership | null>(null);
 	const [editForm, setEditForm] = useState<EditForm>({ name: '', department: '', position: '', question: '' });
@@ -92,7 +94,7 @@ export function QuestionList({
 									{q.department && ` · ${q.department}`}
 								</p>
 							</div>
-							{q.isOwner && (
+							{canMutate && q.isOwner && (
 								<div className='flex gap-1 shrink-0'>
 									<Button variant='ghost' size='icon-sm' onClick={() => openEdit(q)} className='text-muted-foreground hover:text-foreground'>
 										<Pencil className='h-3 w-3' />

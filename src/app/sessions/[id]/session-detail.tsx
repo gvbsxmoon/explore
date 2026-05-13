@@ -6,13 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { QuestionForm, QuestionList } from '@/components/home';
 import type { Session, QuestionWithOwnership } from '@/lib/types';
-import { formatDateLong } from '@/lib/format';
-import { CalendarDays, Download, ExternalLink, ArrowLeft } from 'lucide-react';
+import { formatDateLong, areQuestionsOpen } from '@/lib/format';
+import { CalendarDays, Download, ExternalLink, ArrowLeft, Lock } from 'lucide-react';
 import Link from 'next/link';
 
 export function SessionDetail({ session, initialQuestions }: { session: Session; initialQuestions: QuestionWithOwnership[] }) {
 	const [questions, setQuestions] = useState(initialQuestions);
 	const isUpcoming = session.status === 'upcoming';
+	const questionsOpen = areQuestionsOpen(session);
 
 	const loadQuestions = () => {
 		fetch(`/api/sessions/${session.sessionId}/questions`)
@@ -99,9 +100,18 @@ export function SessionDetail({ session, initialQuestions }: { session: Session;
 			<div className='space-y-4'>
 				<h2 className='text-sm font-semibold uppercase tracking-wide text-muted-foreground'>Questions ({questions.length})</h2>
 
-				{isUpcoming && <QuestionForm sessionId={session.sessionId} onSubmitted={loadQuestions} />}
+				{questionsOpen ? (
+					<QuestionForm sessionId={session.sessionId} onSubmitted={loadQuestions} />
+				) : (
+					isUpcoming && (
+						<div className='flex items-start gap-2 rounded-md border border-dashed border-border bg-muted/30 px-3 py-2.5 text-xs text-muted-foreground'>
+							<Lock className='h-3.5 w-3.5 mt-0.5 shrink-0' />
+							<span>Question submissions are closed — the session starts in less than 6 hours.</span>
+						</div>
+					)
+				)}
 
-				<QuestionList questions={questions} sessionId={session.sessionId} onMutated={loadQuestions} />
+				<QuestionList questions={questions} sessionId={session.sessionId} onMutated={loadQuestions} canMutate={questionsOpen} />
 			</div>
 		</div>
 	);
